@@ -4,6 +4,7 @@ import BaseButton from '@/shared/components/BaseButton.vue'
 import BandejaCorreos from '@/modules/admin/components/BandejaCorreos.vue'
 import DiagramaFlujos from '@/modules/admin/components/DiagramaFlujos.vue'
 import ReglasTopico from '@/modules/admin/components/ReglasTopico.vue'
+import SeguirBarrido from '@/modules/admin/components/SeguirBarrido.vue'
 import TablaColas from '@/modules/admin/components/TablaColas.vue'
 import { FLUJOS, esDeUnFlujo, sinPrefijo } from '@/modules/admin/data/flujos'
 import * as api from '@/modules/admin/services/mensajeria.service'
@@ -30,8 +31,18 @@ const SECCIONES = [
   {
     id: 'plano',
     titulo: 'El plano completo',
-    para: 'Los dos flujos dibujados de punta a punta, con los contadores en vivo.',
+    para: 'Los flujos de mensajería dibujados de punta a punta, con los contadores en vivo.',
     acciones: ['Explicar el recorrido de un mensaje.', 'Ver de un vistazo si alguna DLQ tiene fallas.'],
+  },
+  {
+    id: 'barridos',
+    titulo: 'Seguir un barrido',
+    para: 'El recorrido de un barrido por todos los servicios, con su número de seguimiento (correlationId).',
+    acciones: [
+      'Ver cuántas ofertas, precios y cambios dejó un barrido en cada etapa.',
+      'Revisar sus cambios auditados y los sospechosos 🚩.',
+      'Copiar el comando para encontrarlo en los logs.',
+    ],
   },
   {
     id: 'correos',
@@ -190,6 +201,13 @@ async function reprocesar(dlq) {
         </ol>
       </details>
 
+      <template v-if="f.porQue">
+        <h3 class="sub">¿Por qué Kinesis y no otra cola?</h3>
+        <ul class="por-que">
+          <li v-for="[titulo, texto] in f.porQue" :key="titulo"><strong>{{ titulo }}.</strong> {{ texto }}</li>
+        </ul>
+      </template>
+
       <h3 class="sub">Colas</h3>
       <TablaColas :colas="colasDe(f)" :ocupado="ocupado" :revisando="revisando"
         @ver="verMensajes" @redrive="reprocesar" />
@@ -227,9 +245,12 @@ async function reprocesar(dlq) {
     <!-- ═════════ El plano completo ═════════ -->
     <section id="plano" class="bloque">
       <h2>El plano completo</h2>
-      <p class="muted">Los dos flujos de punta a punta. Haz clic en una cola para ir a su tabla.</p>
+      <p class="muted">Los flujos 1 y 2 de punta a punta. Haz clic en una cola para ir a su tabla.</p>
       <DiagramaFlujos :colas="colas" @ir="irA" />
     </section>
+
+    <!-- ═════════ Seguir un barrido (trazabilidad, PLAN-EFT §3) ═════════ -->
+    <SeguirBarrido id="barridos" class="bloque" />
 
     <!-- ═════════ Correos que genero el flujo 2 ═════════ -->
     <BandejaCorreos id="correos" class="bloque" :actualizado="actualizado" />
@@ -310,4 +331,10 @@ dt { font-family: var(--cep-font-mono); font-size: var(--cep-fs-sm); color: var(
 dd { margin: 0; overflow-wrap: anywhere; }
 .bloque.flujo h2 { display: flex; align-items: center; gap: var(--cep-sp-2); }
 .num { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--cep-ink); color: var(--cep-surface); font-size: var(--cep-fs-md); }
+.por-que {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+}
 </style>
